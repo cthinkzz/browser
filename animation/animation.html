@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  /* The container must be relative so children can be positioned absolute within it */
+  .container {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin-bottom: 20px;
+  }
+
+  /* Red background div */
+  .red-box {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-color: red;
+    z-index: 1;
+  }
+
+  /* Blue top div */
+  .blue-box {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background-color: blue;
+    z-index: 2;
+    transition: opacity; /* Makes the change smooth */
+  }
+
+  /* Class to be applied via JavaScript */
+  .low-opacity {
+    opacity: 0.1;
+  }
+</style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="red-box"></div>
+    <div class="blue-box" id="blueBox"></div>
+  </div>
+
+  <button onclick="fadeBlue()">Lower Blue Opacity</button>
+
+  <script>
+    function fadeBlue() {
+      // Toggle the low-opacity class on click
+      document.getElementById('blueBox').classList.toggle('low-opacity');
+    }
+  </script>
+
+</body>
+</html>

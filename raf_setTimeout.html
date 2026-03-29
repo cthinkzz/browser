@@ -1,0 +1,36 @@
+<html>
+<head>
+</head>
+
+<body style="height: 200vh;">
+    Hello World
+    <button onclick="onClick()">Start</button>
+
+    <script>
+        let timeoutStarted = false; // 👈 guard
+
+        function rafCallback(timestamp) {
+            console.log("Frame at ", timestamp);
+
+            // Only start timeout loop once
+            if (!timeoutStarted) {
+                timeoutStarted = true;
+                setTimeout(timeoutInLoop, 16.7);
+            }
+
+            requestAnimationFrame(rafCallback);
+        }
+
+        function timeoutInLoop() {
+            console.log("setTimeout");
+            setTimeout(timeoutInLoop, 16.7);
+        }
+
+        requestAnimationFrame(rafCallback);
+
+        function onClick() {
+            for (var i = 0; i < 100000000000; i++);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compositor Thread Animation Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #fff;
+      color: #111;
+      padding: 2rem;
+      line-height: 1.6;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1);   opacity: 1; }
+      50%       { transform: scale(1.4); opacity: 0.5; }
+    }
+    @keyframes orbit {
+      from { transform: rotate(0deg)   translateX(32px) rotate(0deg); }
+      to   { transform: rotate(360deg) translateX(32px) rotate(-360deg); }
+    }
+
+    .spinner {
+      width: 48px; height: 48px;
+      border: 3px solid #e0e0e0;
+      border-top-color: #378ADD;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      will-change: transform;
+    }
+
+    .pulser {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: #1D9E75;
+      animation: pulse 1s ease-in-out infinite;
+      will-change: transform, opacity;
+    }
+
+    .orbit-wrapper {
+      width: 80px; height: 80px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    .orbit-center {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #888;
+    }
+    .orbit-dot {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: #D85A30;
+      margin: -6px 0 0 -6px;
+      animation: orbit 1.2s linear infinite;
+      will-change: transform;
+    }
+
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #1D9E75;
+      display: inline-block;
+      animation: pulse 1s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 1.5rem;
+    }
+
+    #status {
+      font-size: 13px;
+      color: #666;
+    }
+
+    .animations-row {
+      display: flex;
+      align-items: center;
+      gap: 2.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .anim-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .anim-label {
+      font-size: 12px;
+      color: #888;
+    }
+
+    #counter {
+      font-size: 28px;
+      font-weight: 500;
+      min-width: 60px;
+      text-align: center;
+      color: #111;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    button {
+      cursor: pointer;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      background: #fff;
+      color: #111;
+      transition: background 0.15s;
+    }
+    button:hover  { background: #f5f5f5; }
+    button:active { transform: scale(0.98); }
+
+    #note {
+      font-size: 13px;
+      color: #666;
+      max-width: 480px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="status-row">
+    <span class="status-dot"></span>
+    <span id="status">Main thread is free</span>
+  </div>
+
+  <div class="animations-row">
+    <div class="anim-item">
+      <div class="spinner"></div>
+      <span class="anim-label">spin</span>
+    </div>
+    <div class="anim-item">
+      <div class="pulser"></div>
+      <span class="anim-label">pulse</span>
+    </div>
+    <div class="anim-item">
+      <div class="orbit-wrapper">
+        <div class="orbit-center"></div>
+        <div class="orbit-dot"></div>
+      </div>
+      <span class="anim-label">orbit</span>
+    </div>
+    <div class="anim-item">
+      <div id="counter">0</div>
+      <span class="anim-label">JS counter</span>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button onclick="blockMainThread()">Block main thread (3s)</button>
+    <button onclick="toggleCounter()" id="counter-btn">Start JS counter</button>
+  </div>
+
+  <p id="note">
+    Click the block button — the JS counter will freeze, but all three CSS animations
+    keep running. They live on the compositor thread.
+  </p>
+
+  <script>
+    let counterInterval = null;
+    let count = 0;
+    let running = false;
+
+    function toggleCounter() {
+      if (running) {
+        clearInterval(counterInterval);
+        running = false;
+        document.getElementById('counter-btn').textContent = 'Start JS counter';
+      } else {
+        running = true;
+        document.getElementById('counter-btn').textContent = 'Stop JS counter';
+        counterInterval = setInterval(() => {
+          count++;
+          document.getElementById('counter').textContent = count;
+        }, 50);
+      }
+    }
+
+    function blockMainThread() {
+      const status = document.getElementById('status');
+      const note   = document.getElementById('note');
+
+      status.textContent = 'Main thread BLOCKED — spinning for 3s...';
+      status.style.color = '#c0392b';
+      note.textContent   = 'Main thread is blocked right now. CSS animations above are still running — compositor thread is independent.';
+
+      // Yield to let the DOM update before blocking
+      const start = Date.now();
+      while (Date.now() - start < 3000) {}
+    }
+  </script>
+
+</body>
+</html>

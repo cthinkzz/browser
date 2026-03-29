@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GIF Example</title>
+</head>
+<body>
+
+  <h2>My GIF Example</h2>
+
+  <!-- Local GIF -->
+  <img src="loader.gif" alt="My GIF" width="300" onload="gifOnload()">
+        <script>
+        function gifOnload() {
+            console.log("Blocking the main thread before gif is loaded")
+
+            // const start = Date.now();
+            // while (Date.now() - start < 3000) {}
+
+            setTimeout(()=>{
+             const start = Date.now();
+             console.log("Blocking the main thread after gif is loaded") // it loads part of the gif and then gets blocked!
+             while (Date.now() - start < 3000) {}
+            },10)
+
+            setTimeout(()=>{
+             const start = Date.now();
+             console.log("Blocking the main thread after gif is loaded")
+             while (Date.now() - start < 3000) {}
+            },1000)
+        }
+    </script>
+</body>
+</html>

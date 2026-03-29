@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GIF Example</title>
+</head>
+<body>
+
+  <h2>My GIF Example</h2>
+
+  <!-- Local GIF -->
+  <img src="loader.gif" alt="My GIF" width="300">
+        <button onclick="onClick()" class="red-btn">Start</button>
+        <script>
+
+        function onClick() {
+            const start = Date.now();
+            while (Date.now() - start < 3000) {}
+        }
+    </script>
+</body>
+</html>
